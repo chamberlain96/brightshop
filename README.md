@@ -60,3 +60,7 @@ python3 -m pytest -v
 
 Local development stage. Data is currently stored
 in memory.
+## Development Workflow
+
+Changes are developed on feature branches, tested,
+reviewed through pull requests, and merged into main.
