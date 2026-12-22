@@ -13,3 +13,8 @@ __pycache__/
 *.tfstate
 *.tfstate.*
 .terraform/
+
+.venv-security/
+.ruff_cache/
+
+reports/

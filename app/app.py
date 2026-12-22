@@ -1,6 +1,6 @@
 import os
-import psycopg
 
+import psycopg
 from flask import Flask, jsonify, render_template, request
 from psycopg.rows import dict_row
 
@@ -15,15 +15,13 @@ def get_db():
         user=os.getenv("DB_USER", "brightshop_app"),
         password=os.environ["DB_PASSWORD"],
         connect_timeout=5,
-        row_factory=dict_row
+        row_factory=dict_row,
     )
 
 
 def read_products():
     with get_db() as conn:
-        products = conn.execute(
-            "SELECT * FROM products ORDER BY id"
-        ).fetchall()
+        products = conn.execute("SELECT * FROM products ORDER BY id").fetchall()
 
     for product in products:
         product["price"] = float(product["price"])
@@ -33,10 +31,7 @@ def read_products():
 
 @app.route("/")
 def home():
-    return render_template(
-        "index.html",
-        products=read_products()
-    )
+    return render_template("index.html", products=read_products())
 
 
 @app.route("/health")
@@ -48,20 +43,12 @@ def health():
 def readiness():
     try:
         with get_db() as conn:
-            conn.execute(
-                "SELECT id FROM products LIMIT 1"
-            )
+            conn.execute("SELECT id FROM products LIMIT 1")
 
-        return jsonify({
-            "status": "ready",
-            "database": "connected"
-        }), 200
+        return jsonify({"status": "ready", "database": "connected"}), 200
 
     except psycopg.Error:
-        return jsonify({
-            "status": "not ready",
-            "database": "unavailable"
-        }), 503
+        return jsonify({"status": "not ready", "database": "unavailable"}), 503
 
 
 @app.route("/products")
@@ -84,12 +71,15 @@ def get_orders():
     orders = {}
 
     for row in rows:
-        order = orders.setdefault(row["id"], {
-            "id": row["id"],
-            "total": float(row["total"]),
-            "status": row["status"],
-            "items": {}
-        })
+        order = orders.setdefault(
+            row["id"],
+            {
+                "id": row["id"],
+                "total": float(row["total"]),
+                "status": row["status"],
+                "items": {},
+            },
+        )
 
         order["items"][str(row["product_id"])] = row["quantity"]
 
@@ -112,7 +102,6 @@ def create_order():
     validated = {}
 
     for product_id, quantity in items.items():
-
         if (
             not product_id.isascii()
             or not product_id.isdecimal()
@@ -134,18 +123,19 @@ def create_order():
         validated[pid] = quantity
 
     with get_db() as conn:
-
         selected = []
 
         for product_id in sorted(validated):
-
             quantity = validated[product_id]
 
-            product = conn.execute("""
+            product = conn.execute(
+                """
                 SELECT * FROM products
                 WHERE id = %s
                 FOR UPDATE
-            """, (product_id,)).fetchone()
+            """,
+                (product_id,),
+            ).fetchone()
 
             if product is None:
                 return jsonify({"error": "Product not found"}), 404
@@ -155,42 +145,44 @@ def create_order():
 
             selected.append((product, quantity))
 
-        total = sum(
-            product["price"] * quantity
-            for product, quantity in selected
-        )
+        total = sum(product["price"] * quantity for product, quantity in selected)
 
-        order = conn.execute("""
+        order = conn.execute(
+            """
             INSERT INTO orders (total, status)
             VALUES (%s, 'confirmed')
             RETURNING id, status, total
-        """, (total,)).fetchone()
+        """,
+            (total,),
+        ).fetchone()
 
         for product, quantity in selected:
-
-            conn.execute("""
+            conn.execute(
+                """
                 INSERT INTO order_items
                 (order_id, product_id, quantity, unit_price)
                 VALUES (%s, %s, %s, %s)
-            """, (
-                order["id"],
-                product["id"],
-                quantity,
-                product["price"]
-            ))
+            """,
+                (order["id"], product["id"], quantity, product["price"]),
+            )
 
-            conn.execute("""
+            conn.execute(
+                """
                 UPDATE products
                 SET stock = stock - %s
                 WHERE id = %s
-            """, (quantity, product["id"]))
+            """,
+                (quantity, product["id"]),
+            )
 
-    return jsonify({
-        "id": order["id"],
-        "items": items,
-        "total": float(order["total"]),
-        "status": order["status"]
-    }), 201
+    return jsonify(
+        {
+            "id": order["id"],
+            "items": items,
+            "total": float(order["total"]),
+            "status": order["status"],
+        }
+    ), 201
 
 
 @app.errorhandler(psycopg.OperationalError)
