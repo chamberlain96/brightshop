@@ -200,3 +200,42 @@ Testing uses an isolated temporary PostgreSQL database.
 
 Phase 4 — Docker and Docker Compose.
 Next milestone: DevSecOps security scanning.
+## DevSecOps
+
+BrightShop implements automated code quality,
+application testing and security verification.
+
+### Security Tools
+
+- Ruff: Python linting and formatting
+- Bandit: Static application security testing
+- Pip-audit: Python dependency vulnerability scanning
+- Gitleaks: Secret detection
+- Trivy: Container vulnerability scanning
+- Pytest: Application integration testing
+
+### Automated Verification
+
+Install the security tools:
+
+```bash
+python3 -m venv .venv-security
+.venv-security/bin/python3 -m pip install \
+  -r requirements-security.txt
+```
+
+Review and stage changes, then run:
+
+```bash
+./scripts/verify.sh
+```
+
+### Vulnerability Remediation
+
+Initial scan: 73 high and critical findings.
+After base image updates and runtime optimization:
+53 high findings, zero critical findings and
+zero Python findings.
+
+Remaining unresolved Debian vulnerabilities require
+ongoing monitoring and risk assessment.

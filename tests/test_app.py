@@ -1,5 +1,5 @@
-import pytest
 import psycopg
+import pytest
 
 from app.app import app, get_db
 
@@ -11,10 +11,7 @@ def client(monkeypatch):
     monkeypatch.setitem(app.config, "TESTING", True)
 
     with get_db() as conn:
-
-        database = conn.execute(
-            "SELECT current_database() AS name"
-        ).fetchone()
+        database = conn.execute("SELECT current_database() AS name").fetchone()
 
         assert database["name"] == "brightshop_test"
 
@@ -63,10 +60,7 @@ def test_products(client):
 
 
 def test_create_order(client):
-    response = client.post(
-        "/orders",
-        json={"items": {"1": 2}}
-    )
+    response = client.post("/orders", json={"items": {"1": 2}})
 
     assert response.status_code == 201
     assert response.get_json()["total"] == 99.98
@@ -74,26 +68,18 @@ def test_create_order(client):
 
 
 def test_inventory_update(client):
-    response = client.post(
-        "/orders",
-        json={"items": {"1": 2}}
-    )
+    response = client.post("/orders", json={"items": {"1": 2}})
 
     assert response.status_code == 201
 
     with get_db() as conn:
-        product = conn.execute(
-            "SELECT stock FROM products WHERE id = 1"
-        ).fetchone()
+        product = conn.execute("SELECT stock FROM products WHERE id = 1").fetchone()
 
     assert product["stock"] == 23
 
 
 def test_get_orders(client):
-    client.post(
-        "/orders",
-        json={"items": {"1": 2}}
-    )
+    client.post("/orders", json={"items": {"1": 2}})
 
     response = client.get("/orders")
 
@@ -102,57 +88,38 @@ def test_get_orders(client):
 
 
 def test_insufficient_stock(client):
-    response = client.post(
-        "/orders",
-        json={"items": {"1": 1000}}
-    )
+    response = client.post("/orders", json={"items": {"1": 1000}})
 
     assert response.status_code == 409
 
 
 def test_invalid_quantity(client):
-    response = client.post(
-        "/orders",
-        json={"items": {"1": -2}}
-    )
+    response = client.post("/orders", json={"items": {"1": -2}})
 
     assert response.status_code == 400
 
 
 def test_empty_cart(client):
-    response = client.post(
-        "/orders",
-        json={"items": {}}
-    )
+    response = client.post("/orders", json={"items": {}})
 
     assert response.status_code == 400
 
 
 def test_product_not_found(client):
-    response = client.post(
-        "/orders",
-        json={"items": {"999": 1}}
-    )
+    response = client.post("/orders", json={"items": {"999": 1}})
 
     assert response.status_code == 404
 
 
 def test_failed_order_preserves_inventory(client):
-    response = client.post(
-        "/orders",
-        json={"items": {"1": 2, "2": 1000}}
-    )
+    response = client.post("/orders", json={"items": {"1": 2, "2": 1000}})
 
     assert response.status_code == 409
 
     with get_db() as conn:
-        product = conn.execute(
-            "SELECT stock FROM products WHERE id = 1"
-        ).fetchone()
+        product = conn.execute("SELECT stock FROM products WHERE id = 1").fetchone()
 
-        orders = conn.execute(
-            "SELECT COUNT(*) AS count FROM orders"
-        ).fetchone()
+        orders = conn.execute("SELECT COUNT(*) AS count FROM orders").fetchone()
 
     assert product["stock"] == 25
     assert orders["count"] == 0
@@ -160,30 +127,22 @@ def test_failed_order_preserves_inventory(client):
 
 def test_database_transaction_rollback(client):
 
-    with pytest.raises(psycopg.errors.CheckViolation):
-
-        with get_db() as conn:
-
-            conn.execute("""
+    with pytest.raises(psycopg.errors.CheckViolation), get_db() as conn:
+        conn.execute("""
                 INSERT INTO orders (total)
                 VALUES (49.99)
             """)
 
-            conn.execute("""
+        conn.execute("""
                 UPDATE products
                 SET stock = -1
                 WHERE id = 1
             """)
 
     with get_db() as conn:
+        orders = conn.execute("SELECT COUNT(*) AS count FROM orders").fetchone()
 
-        orders = conn.execute(
-            "SELECT COUNT(*) AS count FROM orders"
-        ).fetchone()
-
-        product = conn.execute(
-            "SELECT stock FROM products WHERE id = 1"
-        ).fetchone()
+        product = conn.execute("SELECT stock FROM products WHERE id = 1").fetchone()
 
     assert orders["count"] == 0
     assert product["stock"] == 25

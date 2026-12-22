@@ -64,5 +64,13 @@ HEALTHCHECK NONE
 CMD ["python3", "-m", "pytest", "-v", "-p", "no:cacheprovider"]
 
 
+
 # Stage 4: Final production image
 FROM runtime AS production
+
+USER root
+
+RUN /opt/venv/bin/python3 -m pip uninstall -y pip && \
+    /usr/local/bin/python3 -m pip uninstall -y pip
+
+USER appuser
