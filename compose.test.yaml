@@ -1,0 +1,43 @@
+services:
+
+  tests:
+    build:
+      context: .
+      target: test
+
+    image: brightshop:test
+
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      DB_NAME: brightshop_test
+      DB_USER: brightshop_app
+      DB_PASSWORD: ${BRIGHTSHOP_TEST_PASSWORD:?Set test password}
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+
+    environment:
+      POSTGRES_DB: brightshop_test
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${BRIGHTSHOP_TEST_ADMIN_PASSWORD:?Set test admin password}
+      BRIGHTSHOP_APP_PASSWORD: ${BRIGHTSHOP_TEST_PASSWORD:?Set test password}
+
+    tmpfs:
+      - /var/lib/postgresql/data
+
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./db/seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+      - ./db/init.sh:/docker-entrypoint-initdb.d/03-init.sh:ro
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d brightshop_test"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
