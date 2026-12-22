@@ -151,3 +151,52 @@ into the main branch.
 Phase 3 — PostgreSQL integration and testing.
 
 Next milestone: Docker containerization.
+## Docker Containerization
+
+BrightShop uses a multi-stage Dockerfile to separate
+production and testing environments.
+
+The application runs using Gunicorn as a non-root user.
+
+### Start Application
+
+```bash
+docker compose up -d --build
+```
+
+Application URL: http://localhost:5001
+
+### Container Architecture
+
+- BrightShop application container
+- PostgreSQL database container
+- Docker bridge network
+- Persistent database volume
+- Container health checks
+- Environment-based configuration
+
+### Automated Container Testing
+
+```bash
+export BRIGHTSHOP_TEST_PASSWORD="$(openssl rand -hex 24)"
+export BRIGHTSHOP_TEST_ADMIN_PASSWORD="$(openssl rand -hex 24)"
+
+docker compose -p brightshop-tests \
+  -f compose.test.yaml \
+  up --build --exit-code-from tests
+```
+
+Testing uses an isolated temporary PostgreSQL database.
+
+### Security Practices
+
+- Non-root containers
+- Separate production and testing dependencies
+- Database port not published to the host
+- Least-privilege database access
+- Environment variables for credentials
+
+### Project Status
+
+Phase 4 — Docker and Docker Compose.
+Next milestone: DevSecOps security scanning.
