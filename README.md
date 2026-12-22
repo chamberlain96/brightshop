@@ -1,66 +1,153 @@
 # BrightShop
 
-BrightShop is a real-world DevOps learning project
+# BrightShop — Real-World DevOps Project
+
+BrightShop is an end-to-end DevOps learning project
 built around a simple e-commerce and inventory
 management application.
 
 ## Current Features
 
-- Product catalogue
+- Product catalogue and inventory management
 - Shopping cart
-- Order management
-- Inventory validation
-- Health check endpoint
-- Automated application testing
+- Order creation and management
+- Persistent PostgreSQL database
+- Database transactions and inventory validation
+- Application liveness and readiness checks
+- Automated application and database integration tests
+- Least-privilege database access
+
+## Current Architecture
+
+Browser → Flask → Psycopg → PostgreSQL
 
 ## Current Technology Stack
 
 - Python 3
 - Flask
 - HTML, CSS and JavaScript
+- PostgreSQL
+- Psycopg
 - Pytest
+- Linux / WSL Ubuntu
 - Git and GitHub
 
 ## Local Setup
 
+Create and activate the Python virtual environment.
+
+```bash
 python3 -m venv .venv
 source .venv/bin/activate
 python3 -m pip install -r requirements.txt
+```
 
-## Run Application
+## Database Setup
 
+Install and start PostgreSQL.
+
+```bash
+sudo apt install postgresql postgresql-client
+sudo service postgresql start
+```
+
+Create the following databases:
+
+- brightshop — development database
+- brightshop_test — integration testing database
+
+Create the brightshop_app database user and configure
+appropriate database permissions.
+
+Initialize each database using:
+
+- db/schema.sql
+- db/seed.sql
+
+## Environment Variables
+
+```bash
+export DB_HOST=127.0.0.1
+export DB_PORT=5432
+export DB_NAME=brightshop
+export DB_USER=brightshop_app
+
+read -rsp "Database password: " DB_PASSWORD
+export DB_PASSWORD
+echo
+```
+
+Never commit database passwords or other secrets
+to the GitHub repository.
+
+## Run the Application
+
+```bash
 python3 app/app.py
+```
 
-## Run Automated Tests
+Access the application at:
 
-python3 -m pytest -v
+http://localhost:5000
 
 ## Application Endpoints
 
-- GET / - Storefront
-- GET /health - Application health
-- GET /products - Product catalogue
-- GET /orders - Retrieve orders
-- POST /orders - Create an order
+| Method | Endpoint | Purpose |
+|--------|----------|---------|
+| GET | / | Storefront |
+| GET | /health | Liveness check |
+| GET | /ready | Database readiness check |
+| GET | /products | Product catalogue |
+| GET | /orders | Retrieve orders |
+| POST | /orders | Create an order |
+
+## Automated Testing
+
+Ensure the brightshop_test database is initialized
+and the database environment variables are configured.
+
+```bash
+python3 -m pytest -v
+```
+
+The test suite contains 13 tests covering application
+health, database connectivity, order creation,
+inventory validation and transaction rollback.
+
+Tests use a separate database to protect development data.
+
+## Security Practices
+
+- Environment-based configuration
+- Least-privilege database access
+- Parameterized SQL queries
+- Input validation
+- Gitignore protection for sensitive files
+- Isolated testing environment
+
+## Development Workflow
+
+Changes are developed on feature branches, tested
+and reviewed through pull requests before merging
+into the main branch.
 
 ## Planned DevOps Implementation
 
-- PostgreSQL and Amazon RDS
 - Docker and Docker Compose
+- Trivy, Gitleaks and Checkov
 - Terraform and Ansible
+- Amazon RDS and ECR
 - GitHub Actions and Jenkins
 - AWS EC2, ECS and EKS
-- Helm and Kubernetes autoscaling
-- DevSecOps security scanning
-- Monitoring and incident response
+- Kubernetes, Helm and HPA
+- Microservices
+- CloudWatch, Prometheus and Grafana
 - Backup and disaster recovery
-- Azure IAM and AKS
+- Infrastructure drift detection
+- Azure IAM and optional AKS
 
 ## Project Status
 
-Local development stage. Data is currently stored
-in memory.
-## Development Workflow
+Phase 3 — PostgreSQL integration and testing.
 
-Changes are developed on feature branches, tested,
-reviewed through pull requests, and merged into main.
+Next milestone: Docker containerization.
